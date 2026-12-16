@@ -1,0 +1,784 @@
+# Cursor Master Build Instruction: Family Health Monitor
+
+Act as a senior full-stack engineer, Python backend architect, cloud infrastructure engineer, and application security engineer.
+
+Build a production-oriented private family health monitoring platform with an OAuth-protected MCP server that allows compatible external LLMs to analyze authorized health data.
+
+Do not redesign the architecture or introduce unnecessary technologies. Follow every requirement below.
+
+# 1. Product objective
+
+Build a private application for monitoring my mother's wearable health data.
+
+The application must:
+
+- Collect health information from the supported Google Health API integration.
+- Store historical measurements.
+- Display health trends and daily summaries.
+- Perform deterministic statistical analysis.
+- Generate daily, weekly, monthly and custom 90-day reports.
+- Generate downloadable PDF reports.
+- Securely share reports with her doctor.
+- Expose authorized health information through an independent OAuth-protected MCP server.
+- Allow compatible external LLMs to analyze health information without making any LLM provider mandatory.
+
+The application must work without AI.
+
+Do not build a diagnostic medical device. Present observations and trends, not medical diagnoses.
+
+# 2. Mandatory technology stack
+
+Frontend:
+- Next.js
+- TypeScript
+- React
+- Recharts
+- Firebase Authentication
+- Firebase Hosting
+
+Backend:
+- Python
+- FastAPI
+- Pandas
+- NumPy
+- ReportLab
+- Firebase Admin SDK
+- Cloud Firestore
+
+Infrastructure:
+- Docker
+- Docker Compose
+- Google Cloud Compute Engine e2-micro
+- Ubuntu LTS
+- Caddy
+- Linux cron
+
+Integrations:
+- Google Health API, after confirming actual API access and supported data.
+- Resend API for email.
+- OAuth 2.1 for MCP authorization.
+- MCP Streamable HTTP transport.
+
+Do not introduce:
+- OpenAI API dependencies.
+- Anthropic API dependencies.
+- Gemini API dependencies.
+- Local AI models.
+- Redis.
+- PostgreSQL.
+- Elasticsearch.
+- Kubernetes.
+- Cloud Run.
+- Cloud Functions.
+- Cloud Scheduler.
+- Cloud Tasks.
+
+# 3. Infrastructure limitations
+
+The target VPS is Google Cloud e2-micro:
+
+- 1 GB RAM.
+- Shared CPU with limited sustained performance.
+- 30 GB-month eligible standard persistent disk allowance, subject to current terms.
+- Restricted outbound free-tier allowance.
+
+Optimize the entire deployment for this environment.
+
+Requirements:
+
+- One FastAPI worker.
+- One MCP service.
+- Caddy reverse proxy.
+- Sequential PDF generation.
+- Bounded concurrency.
+- Memory-efficient queries.
+- No unnecessary background workers.
+- No heavy analytics computation in HTTP request handlers.
+- Configure Docker memory limits appropriately.
+- Add health checks.
+- Add restart policies.
+- Keep logs rotated and limited.
+
+Do not assume that swap increases physical RAM.
+
+Important: Google Cloud e2-micro Always Free usage requires an active billing account. Do not silently configure paid resources. Document this limitation and require explicit approval before enabling any billable service.
+
+# 4. Repository structure
+
+Create the following structure:
+
+family-health-monitor/
+├── frontend/
+│   ├── src/
+│   │   ├── app/
+│   │   │   ├── login/
+│   │   │   ├── dashboard/
+│   │   │   ├── measurements/
+│   │   │   ├── sleep/
+│   │   │   ├── cardiovascular/
+│   │   │   ├── reports/
+│   │   │   ├── doctor-sharing/
+│   │   │   └── settings/
+│   │   ├── components/
+│   │   │   ├── dashboard/
+│   │   │   ├── charts/
+│   │   │   ├── reports/
+│   │   │   └── common/
+│   │   ├── hooks/
+│   │   ├── services/
+│   │   ├── lib/
+│   │   ├── types/
+│   │   └── styles/
+│   ├── Dockerfile
+│   └── package.json
+├── backend/
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── api/
+│   │   ├── integrations/
+│   │   │   └── google_health/
+│   │   │       ├── oauth.py
+│   │   │       ├── client.py
+│   │   │       ├── sync.py
+│   │   │       └── normalizer.py
+│   │   ├── analytics/
+│   │   │   ├── baseline.py
+│   │   │   ├── rhr.py
+│   │   │   ├── hrv.py
+│   │   │   ├── spo2.py
+│   │   │   ├── sleep.py
+│   │   │   ├── heart_rate.py
+│   │   │   ├── cardio_load.py
+│   │   │   ├── correlations.py
+│   │   │   └── anomalies.py
+│   │   ├── reporting/
+│   │   │   ├── daily.py
+│   │   │   ├── weekly.py
+│   │   │   ├── monthly.py
+│   │   │   ├── custom.py
+│   │   │   ├── charts.py
+│   │   │   └── pdf_generator.py
+│   │   ├── notifications/
+│   │   │   ├── resend_client.py
+│   │   │   ├── templates.py
+│   │   │   └── dispatcher.py
+│   │   ├── security/
+│   │   │   ├── firebase_auth.py
+│   │   │   ├── permissions.py
+│   │   │   ├── encryption.py
+│   │   │   └── audit.py
+│   │   ├── sharing/
+│   │   │   ├── access_tokens.py
+│   │   │   └── report_access.py
+│   │   ├── database/
+│   │   │   ├── firestore.py
+│   │   │   └── repositories.py
+│   │   ├── scheduler/
+│   │   └── config/
+│   ├── tests/
+│   ├── requirements.txt
+│   └── Dockerfile
+├── mcp-server/
+│   ├── server.py
+│   ├── auth/
+│   │   ├── oauth.py
+│   │   ├── token_validation.py
+│   │   ├── permissions.py
+│   │   └── discovery.py
+│   ├── tools/
+│   │   ├── health_summary.py
+│   │   ├── metric_history.py
+│   │   ├── trends.py
+│   │   ├── sleep.py
+│   │   ├── recovery.py
+│   │   ├── correlations.py
+│   │   ├── comparison.py
+│   │   ├── reports.py
+│   │   └── data_quality.py
+│   ├── resources/
+│   ├── tests/
+│   ├── requirements.txt
+│   └── Dockerfile
+├── infrastructure/
+│   ├── docker-compose.yml
+│   ├── Caddyfile
+│   ├── cron/
+│   └── firebase/
+│       └── firestore.rules
+├── storage/
+│   ├── reports/
+│   └── backups/
+├── scripts/
+│   ├── backup.sh
+│   ├── restore.sh
+│   └── healthcheck.sh
+├── docs/
+│   ├── architecture.md
+│   ├── api.md
+│   ├── security.md
+│   ├── privacy.md
+│   ├── deployment.md
+│   ├── google-health-integration.md
+│   └── mcp-integration.md
+├── .env.example
+├── .gitignore
+└── README.md
+
+Adjust the structure only when technically necessary. Document any changes.
+
+# 5. Frontend requirements
+
+Build a responsive, clean health dashboard.
+
+Main dashboard:
+- Current day summary.
+- Latest synchronization time.
+- Resting heart rate.
+- HRV.
+- SpO2, if available.
+- Sleep duration.
+- Activity indicators.
+- Historical trend charts.
+- Data completeness indicators.
+- Recent observations.
+
+Measurements:
+- Filter by metric.
+- Select date range.
+- View historical records.
+- Display units and measurement timestamps.
+- Distinguish missing values from zero.
+
+Sleep:
+- Sleep duration.
+- Sleep sessions.
+- Sleep consistency.
+- Available sleep-stage information.
+
+Cardiovascular:
+- Resting heart rate trends.
+- HRV trends.
+- Heart rate history.
+- Blood oxygen trends, when available.
+
+Reports:
+- Daily summaries.
+- Weekly reports.
+- Monthly reports.
+- Custom date-range reports.
+- 90-day analysis.
+- PDF downloads.
+
+Doctor sharing:
+- Create sharing links.
+- Set expiration.
+- Revoke links.
+- Display access history.
+
+Settings:
+- Account settings.
+- Patient consent.
+- Google Health connection.
+- Data synchronization.
+- Report preferences.
+- Email preferences.
+- Authorized MCP clients.
+
+Use clear labels and avoid presenting statistical observations as medical diagnoses.
+
+# 6. Google Health integration
+
+This is a critical feasibility dependency.
+
+Before implementing the integration:
+
+1. Verify the currently supported Google Health API.
+2. Verify the exact OAuth scopes.
+3. Verify API access and application verification requirements.
+4. Verify which measurements are available from the actual Fitbit Air device.
+5. Verify API quotas and applicable costs.
+6. Document any unavailable metrics.
+
+Do not assume every Fitbit metric is exposed through the API.
+
+Implement:
+- OAuth authorization-code flow with state and PKCE where supported.
+- Secure server-side token exchange.
+- Encrypted refresh-token storage.
+- Token expiration handling.
+- Token revocation.
+- Read-only permissions.
+- Incremental synchronization where supported.
+- Duplicate detection.
+- Retry with bounded backoff.
+- Sync audit records.
+
+Create a CSV import fallback for testing and for metrics not available through the API.
+
+Never fabricate wearable measurements.
+
+# 7. Firestore data model
+
+Use patient-scoped collections.
+
+Suggested structure:
+
+users/{uid}
+
+patients/{patientId}
+
+patients/{patientId}/integrations/{integrationId}
+
+patients/{patientId}/measurements/{measurementId}
+
+patients/{patientId}/daily_summaries/{date}
+
+patients/{patientId}/sleep_sessions/{sessionId}
+
+patients/{patientId}/activity/{activityId}
+
+patients/{patientId}/observations/{observationId}
+
+patients/{patientId}/reports/{reportId}
+
+patients/{patientId}/symptoms/{symptomId}
+
+patients/{patientId}/doctor_shares/{shareId}
+
+audit_logs/{logId}
+
+Every measurement should preserve:
+- Source.
+- Metric.
+- Value.
+- Unit.
+- Timestamp.
+- Timezone.
+- Device.
+- Data quality.
+- Synchronization timestamp.
+- Original source identifier where available.
+
+Do not store PDF binary data in Firestore.
+
+Create and test Firestore security rules.
+
+Remember: Firebase Admin SDK bypasses Firestore Security Rules. Every backend operation must perform its own patient-level authorization.
+
+# 8. Analytics engine
+
+Use deterministic Python analytics only.
+
+Implement:
+
+- 7-day average.
+- 30-day baseline.
+- 90-day historical context.
+- Median.
+- Standard deviation where appropriate.
+- Median absolute deviation.
+- Minimum sample thresholds.
+- Missing-data detection.
+- Trend detection.
+- Period comparison.
+- Correlation analysis.
+
+Example observations:
+
+- Resting heart rate increasing while HRV decreases.
+- Sleep duration changing alongside recovery indicators.
+- Changes in activity and recovery patterns.
+- Sustained deviations from an individual's own baseline.
+
+Avoid:
+- Diagnosing diseases.
+- Medical risk scores without validated methodology.
+- Claims of causation from correlation.
+- Alarms based on a single questionable reading.
+
+Every observation must include:
+- Supporting measurements.
+- Analysis period.
+- Sample count.
+- Confidence or data-quality qualification.
+- Explanation of limitations.
+
+# 9. PDF reporting
+
+Generate four report types:
+
+Daily:
+- Daily summary.
+- Available measurements.
+- Changes from personal baseline.
+- Data completeness.
+
+Weekly:
+- Seven-day trends.
+- Comparison with the previous week.
+- Sleep and recovery observations.
+- Charts.
+
+Monthly:
+- Thirty-day trends.
+- Ninety-day context.
+- Significant sustained changes.
+- Data quality.
+
+Custom:
+- User-selected date range.
+- Historical comparisons.
+- Selected metrics.
+- Observations and charts.
+
+Each PDF must include:
+- Patient identifier appropriate to the intended recipient.
+- Report generation date.
+- Reporting period.
+- Metric units.
+- Source information.
+- Missing-data notes.
+- Non-diagnostic disclaimer.
+
+Store generated PDFs outside Firestore in protected storage.
+
+# 10. MCP server
+
+Build a completely separate MCP service.
+
+The MCP server must not depend on a specific AI provider.
+
+Use a maintained Python MCP SDK. Verify its current API before implementing.
+
+Transport:
+- Streamable HTTP.
+- HTTPS through Caddy.
+- OAuth 2.1 authorization.
+- Protected resource metadata and authorization discovery as required by the current MCP specification.
+
+Implement secure token validation, audience validation, scope validation, expiry validation, revocation and patient-level authorization.
+
+Expose the following tools:
+
+1. get_health_summary
+   Inputs: patient authorization context, date.
+
+2. get_metric_history
+   Inputs: metric, start_date, end_date, optional aggregation.
+
+3. analyze_trends
+   Inputs: metric, date range, comparison period.
+
+4. analyze_sleep
+   Inputs: date range.
+
+5. analyze_recovery
+   Inputs: date range.
+
+6. analyze_correlations
+   Inputs: metric list, date range.
+
+7. compare_periods
+   Inputs: first period and second period.
+
+8. get_data_quality
+   Inputs: date range.
+
+9. generate_health_report
+   Inputs: report type, date range, selected metrics.
+
+10. get_report
+    Inputs: authorized report identifier.
+
+All tool inputs must be validated.
+
+Do not trust patient identifiers supplied by the LLM. Derive permitted patient access from the validated authorization context.
+
+Do not expose:
+- Google refresh tokens.
+- Firebase service account credentials.
+- Internal encryption keys.
+- Unrestricted database access.
+- Unrestricted filesystem access.
+
+MCP scopes should be granular, for example:
+
+health.read
+reports.read
+reports.create
+
+Initially provide read-only access to health data. Report creation may be separately authorized.
+
+Create MCP documentation showing how to connect a compatible external MCP client.
+
+# 11. OAuth authorization design
+
+There are two independent OAuth systems:
+
+A. Google OAuth:
+- Authorizes the application to retrieve wearable information.
+
+B. MCP OAuth:
+- Authorizes external LLM clients to access selected health information.
+
+Never reuse Google OAuth tokens as MCP tokens.
+
+Never send Google credentials to an external LLM.
+
+MCP authorization must support:
+- Explicit user consent.
+- Client registration or a documented compatible client registration strategy.
+- Authorization-code flow with PKCE.
+- Short-lived access tokens.
+- Scope restrictions.
+- Audience restrictions.
+- Revocation.
+- Audit logging.
+
+Do not implement an insecure custom token protocol and call it OAuth.
+
+# 12. Doctor sharing
+
+Create secure report-sharing links.
+
+Requirements:
+- Cryptographically random high-entropy token.
+- Store only token hashes.
+- Expiration, default 72 hours.
+- Revocation.
+- Access audit logs.
+- No public report directory.
+- No indexing by search engines.
+- No sensitive health content in email notifications.
+
+Require authentication or an appropriately controlled recipient verification mechanism before showing reports.
+
+# 13. Email and scheduling
+
+Use Resend API, not SMTP.
+
+Implement:
+- Daily summary notification.
+- Weekly report notification.
+- Monthly report notification.
+- On-demand report notification.
+- Delivery failure handling.
+- Retry logic.
+- Idempotency.
+
+Use Linux cron with America/Montreal timezone.
+
+Do not create duplicate reports or send duplicate emails when jobs retry.
+
+# 14. Environment variables
+
+Create .env.example:
+
+APP_ENV=production
+APP_BASE_URL=https://your-domain.com
+TIMEZONE=America/Montreal
+
+FIREBASE_PROJECT_ID=
+FIREBASE_SERVICE_ACCOUNT_PATH=
+
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GOOGLE_REDIRECT_URI=
+
+TOKEN_ENCRYPTION_KEY=
+
+RESEND_API_KEY=
+RESEND_FROM_EMAIL=
+
+MCP_ISSUER_URL=
+MCP_RESOURCE_URL=
+MCP_TOKEN_SIGNING_KEY=
+
+REPORT_STORAGE_PATH=/app/storage/reports
+BACKUP_PATH=/app/storage/backups
+
+Never commit secrets.
+
+Add .env to .gitignore.
+
+Validate required configuration at startup.
+
+# 15. Docker deployment
+
+Create separate Dockerfiles for:
+- Frontend, only if required for local development.
+- Backend.
+- MCP server.
+
+The production frontend should be deployed through Firebase Hosting.
+
+Create Docker Compose configuration for:
+- FastAPI backend.
+- MCP server.
+- Caddy.
+
+Use:
+- Internal Docker networking.
+- Health checks.
+- Non-root containers where feasible.
+- Read-only filesystems where feasible.
+- Persistent storage only for necessary data.
+- Restart policies.
+- Resource limits.
+- Log rotation.
+
+Expose only necessary HTTPS endpoints.
+
+Do not expose Firestore credentials, internal service ports or report directories publicly.
+
+# 16. Security and privacy
+
+Implement:
+- Firebase authentication validation.
+- Server-side authorization.
+- Patient-level isolation.
+- Encrypted sensitive tokens.
+- Secure secrets management.
+- Rate limiting.
+- Input validation.
+- Audit logging.
+- CORS restrictions.
+- HTTPS.
+- Backup and recovery.
+- Consent withdrawal.
+- Data deletion workflow.
+
+Consider applicable Canadian privacy obligations, including Quebec Law 25.
+
+Document privacy and security assumptions. Do not claim regulatory compliance without an actual assessment.
+
+# 17. Testing requirements
+
+Create automated tests for:
+
+- Authentication.
+- Patient isolation.
+- Firestore repository operations.
+- Google OAuth state validation.
+- Token encryption and revocation.
+- Data normalization.
+- Duplicate synchronization.
+- Analytics calculations.
+- Missing measurements.
+- Report generation.
+- MCP tool permissions.
+- MCP token validation.
+- Report-link expiration.
+- Report-link revocation.
+- Resend failure handling.
+
+Create sample synthetic test data.
+
+Never mix synthetic test data with real patient records.
+
+# 18. Development execution strategy
+
+Work through these phases in order.
+
+Phase 0: Feasibility and design
+- Inspect the repository.
+- Verify API and SDK documentation.
+- Validate Google Health API feasibility.
+- Document the e2-micro billing requirement.
+- Produce architecture and threat model.
+- Identify blockers.
+
+Phase 1: Project foundation
+- Create repository structure.
+- Configure frontend and backend.
+- Configure Firebase.
+- Create Firestore models and security rules.
+- Add configuration and health checks.
+
+Phase 2: Health data integration
+- Implement Google OAuth.
+- Implement data synchronization.
+- Implement normalization.
+- Implement CSV import fallback.
+- Add tests.
+
+Phase 3: Dashboard and analytics
+- Build dashboard.
+- Build historical measurement views.
+- Implement statistical analytics.
+- Add data-quality indicators.
+
+Phase 4: Reports
+- Implement daily, weekly, monthly and custom reports.
+- Generate PDF files.
+- Add report history and downloads.
+
+Phase 5: MCP
+- Implement independent MCP service.
+- Implement OAuth authorization.
+- Implement tools.
+- Add permission and security tests.
+- Document external LLM integration.
+
+Phase 6: Doctor sharing and notifications
+- Secure report links.
+- Revocation.
+- Access history.
+- Resend notifications.
+- Cron jobs.
+
+Phase 7: Deployment
+- Docker Compose.
+- Caddy.
+- Google Cloud deployment.
+- Backups.
+- Restore testing.
+- Security validation.
+- Resource optimization.
+
+# 19. Execution rules
+
+Do not generate the entire project as one enormous untested code dump.
+
+For every phase:
+
+1. Inspect the existing code.
+2. Implement the phase completely.
+3. Run tests.
+4. Run linting and type checks.
+5. Fix errors.
+6. Update documentation.
+7. Report completed work and remaining blockers.
+8. Proceed to the next phase when dependencies are satisfied.
+
+Do not replace real implementations with placeholder functions.
+
+Do not invent API endpoints, OAuth scopes, SDK methods or wearable measurements.
+
+If a required API is unavailable, stop that integration, document the blocker and implement a clearly separated mock or CSV fallback.
+
+Do not delete existing project files without inspecting them first.
+
+Do not add paid cloud infrastructure without explicit approval.
+
+Do not hardcode credentials.
+
+Do not weaken security to make tests pass.
+
+# 20. First task
+
+Start with Phase 0.
+
+Inspect the current repository and produce:
+
+1. Architecture document.
+2. Threat model.
+3. API feasibility report.
+4. e2-micro resource feasibility report.
+5. Dependency list.
+6. Implementation plan.
+7. Explicit list of unresolved blockers.
+
+Do not begin production Google Health integration until its access and metric availability are verified.
+
+The final result must be a maintainable, secure, modular application, not a demonstration-only prototype.

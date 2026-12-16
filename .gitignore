@@ -1,0 +1,56 @@
+# Secrets and local env
+.env
+.env.*
+!.env.example
+**/serviceAccount*.json
+**/firebase-adminsdk*.json
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+frontend/out/
+.turbo/
+.firebase/
+infrastructure/firebase/out/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Generated artifacts (keep directory placeholders)
+storage/reports/**
+!storage/reports/.gitkeep
+storage/backups/**
+!storage/backups/.gitkeep
+
+# Docker / local overrides
+docker-compose.override.yml
+
+# Test / coverage
+coverage/
+.nyc_output/
+
+frontend/out/
